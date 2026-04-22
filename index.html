@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Produktionsprogrammplanung und Deckungsbeitragsrechnung I – XY-GmbH</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: rgba(30,41,59,0.96);
+      --surface-2: #111827;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-soft: rgba(99,102,241,0.14);
+      --success: #22c55e;
+      --success-soft: rgba(34,197,94,0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239,68,68,0.12);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245,158,11,0.12);
+    }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+    }
+    .title-font { font-family: 'Playfair Display', serif; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.22);
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: .35rem .8rem;
+      background: rgba(15,23,42,0.92);
+      font-size: .875rem;
+      color: var(--muted);
+    }
+    .slide-enter { animation: slideIn .28s ease-out; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .gap-input {
+      width: 130px;
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #0f172a;
+      color: var(--text);
+      text-align: center;
+      padding: .65rem .55rem;
+      font-weight: 700;
+    }
+    .gap-input:focus {
+      outline: 2px solid rgba(99,102,241,0.35);
+      border-color: var(--primary);
+    }
+    .gap-input.correct { border-color: var(--success); background: var(--success-soft); color: #bbf7d0; }
+    .gap-input.wrong { border-color: var(--danger); background: var(--danger-soft); color: #fecaca; }
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #0f172a;
+      color: var(--text);
+      padding: .95rem 1rem;
+      transition: .18s ease;
+      cursor: pointer;
+    }
+    .choice-btn:hover:not(:disabled) { transform: translateY(-1px); border-color: #475569; }
+    .choice-btn.correct-choice { border-color: var(--success); background: var(--success-soft); }
+    .choice-btn.wrong-choice { border-color: var(--danger); background: var(--danger-soft); }
+    .formula {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.2rem;
+      text-align: center;
+      font-weight: 700;
+      color: #c7d2fe;
+      letter-spacing: .01em;
+    }
+    .feedback-success {
+      color: #bbf7d0;
+      background: var(--success-soft);
+      border: 1px solid rgba(34,197,94,0.35);
+      border-radius: 12px;
+      padding: .85rem 1rem;
+      margin-top: .9rem;
+      font-weight: 600;
+    }
+    .feedback-error {
+      color: #fecaca;
+      background: var(--danger-soft);
+      border: 1px solid rgba(239,68,68,0.35);
+      border-radius: 12px;
+      padding: .85rem 1rem;
+      margin-top: .9rem;
+      font-weight: 600;
+    }
+    .hint-box {
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      border-radius: 0 14px 14px 0;
+      padding: 1rem 1rem 1rem 1.1rem;
+    }
+    .warn-box {
+      border-left: 4px solid var(--warning);
+      background: var(--warning-soft);
+      border-radius: 0 14px 14px 0;
+      padding: 1rem 1rem 1rem 1.1rem;
+    }
+    table th, table td { border-bottom: 1px solid var(--border); }
+    table tr:last-child td { border-bottom: none; }
+    .nav-btn[disabled] { opacity: .45; cursor: not-allowed; }
+    .table-wrap { overflow-x: auto; }
+    @media (max-width: 640px) {
+      .gap-input { width: 96px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sticky top-0 z-50 border-b" style="border-color: var(--border); background: rgba(15,23,42,0.92); backdrop-filter: blur(10px);">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
+      <div class="text-sm text-slate-300 min-w-[95px]" id="progress-label">Folie 1 / 12</div>
+      <div class="flex-1 h-2 rounded-full overflow-hidden bg-slate-700/70">
+        <div id="progress-bar" class="h-full rounded-full" style="width: 8.33%; background: linear-gradient(90deg, #818cf8, #6366f1);"></div>
+      </div>
+      <div class="text-sm font-semibold text-indigo-300 min-w-[100px] text-right" id="score-display">0 Punkte</div>
+    </div>
+  </div>
+
+  <main class="max-w-6xl mx-auto px-4 pb-28 pt-6">
+    <section id="slide-container"></section>
+  </main>
+
+  <div class="fixed bottom-0 left-0 right-0 border-t" style="border-color: var(--border); background: rgba(15,23,42,0.96); backdrop-filter: blur(10px);">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
+      <button id="btn-prev" class="nav-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-semibold text-slate-100" style="background: #334155;" onclick="navigate(-1)">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i> Zurück
+      </button>
+      <div class="hidden sm:flex items-center gap-2 text-sm text-slate-400">
+        <span class="chip"><i data-lucide="factory" class="w-4 h-4"></i> Engpassplanung</span>
+        <span class="chip"><i data-lucide="calculator" class="w-4 h-4"></i> interaktiv</span>
+      </div>
+      <button id="btn-next" class="nav-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-semibold text-white" style="background: var(--primary);" onclick="navigate(1)">
+        Weiter <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+<script>
+const slides = 12;
+let currentSlide = 0;
+let score = 0;
+const answered = {};
+
+const choiceAnswers = {
+  q_capacity: 1,
+  q_totalDb: 2,
+  q_badRule: 1,
+  q_rank: 0,
+  q_program: 2,
+  q_profit: 1,
+  q_reflection: 2
+};
+
+function normalizeNumber(input) {
+  return String(input)
+    .trim()
+    .replace(/\s+/g, '')
+    .replace(/\.(?=\d{3}(\D|$))/g, '')
+    .replace(',', '.');
+}
+
+function htmlCard(content) {
+  return `<div class="card slide-enter p-6 sm:p-8">${content}</div>`;
+}
+
+function gapRow(label, id, suffix = 'GE') {
+  return `
+    <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+      <label for="${id}" class="sm:min-w-[260px] font-medium text-slate-200">${label}</label>
+      <div class="flex items-center gap-3">
+        <input id="${id}" class="gap-input" type="text" autocomplete="off" inputmode="decimal" placeholder="?">
+        <span class="text-slate-400 text-sm">${suffix}</span>
+      </div>
+    </div>`;
+}
+
+function choiceBtn(quizId, idx, text) {
+  return `<button class="choice-btn" id="${quizId}-${idx}" onclick="checkChoice('${quizId}', ${idx})">${text}</button>`;
+}
+
+function renderSlide(n) {
+  const c = document.getElementById('slide-container');
+  c.innerHTML = slideHTML(n);
+  document.getElementById('progress-label').textContent = `Folie ${n + 1} / ${slides}`;
+  document.getElementById('progress-bar').style.width = `${((n + 1) / slides) * 100}%`;
+  document.getElementById('btn-prev').disabled = n === 0;
+  document.getElementById('btn-next').textContent = n === slides - 1 ? 'Zum Anfang' : 'Weiter';
+  document.getElementById('score-display').textContent = `${score} Punkte`;
+  if (window.lucide) lucide.createIcons();
+}
+
+function slideHTML(n) {
+  switch(n) {
+    case 0:
+      return htmlCard(`
+        <div class="text-center py-4 sm:py-10">
+          <div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full" style="background: var(--primary-soft);">
+            <i data-lucide="factory" class="w-10 h-10 text-indigo-300"></i>
+          </div>
+          <h1 class="title-font text-4xl sm:text-5xl text-indigo-300 mb-4">Produktionsprogrammplanung und Deckungsbeitragsrechnung I</h1>
+          <p class="text-xl text-slate-200 font-semibold mb-2">Beispiel: XY-GmbH</p>
+          <p class="max-w-3xl mx-auto text-slate-300 leading-7 mb-5">Diese GitHub-Version führt Schritt für Schritt durch Kapazitätsprüfung, einstufige Deckungsbeitragsrechnung und die Ermittlung des gewinnmaximalen Produktionsprogramms bei einem Engpass.</p>
+          <div class="grid md:grid-cols-3 gap-3 max-w-4xl mx-auto text-left mt-8">
+            <div class="card p-4"><div class="font-semibold text-slate-100 mb-1">1. Prüfen</div><div class="text-slate-400 text-sm">Reicht die Maschinenkapazität für den geplanten Absatz?</div></div>
+            <div class="card p-4"><div class="font-semibold text-slate-100 mb-1">2. Vergleichen</div><div class="text-slate-400 text-sm">Absolute und relative Deckungsbeiträge unterscheiden</div></div>
+            <div class="card p-4"><div class="font-semibold text-slate-100 mb-1">3. Entscheiden</div><div class="text-slate-400 text-sm">Optimales Produktionsprogramm bestimmen</div></div>
+          </div>
+        </div>
+      `);
+
+    case 1:
+      return htmlCard(`
+        <h2 class="title-font text-3xl text-indigo-300 mb-5">Ausgangsdaten</h2>
+        <p class="text-slate-300 leading-7 mb-4">Die XY-GmbH plant die Fertigung der Produkte A, B und C. Für die Planperiode gelten folgende Daten:</p>
+        <div class="table-wrap">
+          <table class="w-full text-sm sm:text-base">
+            <thead>
+              <tr class="bg-indigo-500/10">
+                <th class="text-left p-3"> </th>
+                <th class="text-right p-3">A</th>
+                <th class="text-right p-3">B</th>
+                <th class="text-right p-3">C</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="p-3">Absatzmenge (Stück)</td><td class="p-3 text-right">15.000</td><td class="p-3 text-right">7.500</td><td class="p-3 text-right">2.000</td></tr>
+              <tr><td class="p-3">Verkaufspreis (GE)</td><td class="p-3 text-right">100</td><td class="p-3 text-right">80</td><td class="p-3 text-right">300</td></tr>
+              <tr><td class="p-3">variable Kosten je Stück (GE)</td><td class="p-3 text-right">75</td><td class="p-3 text-right">50</td><td class="p-3 text-right">200</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="grid md:grid-cols-2 gap-5 mt-6">
+          <div class="card p-5">
+            <h3 class="font-semibold text-slate-100 mb-2">Fixkosten</h3>
+            <p class="text-slate-300">520.000 GE</p>
+          </div>
+          <div class="card p-5">
+            <h3 class="font-semibold text-slate-100 mb-2">Kapazität der Maschine</h3>
+            <p class="text-slate-300">maximal 5.000 Maschinenstunden</p>
+          </div>
+        </div>
+        <div class="hint-box mt-6 text-slate-200">
+          Für die Fertigung eines Stücks werden benötigt: A = 12 Minuten, B = 15 Minuten, C = 60 Minuten.
+        </div>
+      `);
+
+    case 2:
+      return htmlCard(`
+        <h2 class="title-font text-3xl text-indigo-300 mb-5">a) Kann die geplante Absatzmenge hergestellt werden?</h2>
+        <p class="text-slate-300 leading-7 mb-4">Zuerst wird der Maschinenzeitbedarf je Produkt berechnet.</p>
+        <div class="formula mb-5">Maschinenzeitbedarf = Absatzmenge × Bearbeitungszeit je Stück</div>
+        <div class="space-y-4">
+          ${gapRow('A: 15.000 × 12 Minuten =', 'cap-a', 'Minuten')}
+          ${gapRow('B: 7.500 × 15 Minuten =', 'cap-b', 'Minuten')}
+          ${gapRow('C: 2.000 × 60 Minuten =', 'cap-c', 'Minuten')}
+          ${gapRow('Gesamtbedarf =', 'cap-total-min', 'Minuten')}
+          ${gapRow('Gesamtbedarf =', 'cap-total-h', 'Stunden')}
+        </div>
+        <button onclick="checkGaps('capacityCalc',['cap-a','cap-b','cap-c','cap-total-min','cap-total-h'],['180000','112500','120000','412500','6875'])" class="mt-5 rounded-xl px-5 py-2.5 font-semibold text-white" style="background: var(--primary);">Prüfen</button>
+        <div id="feedback-capacityCalc"></div>
+      `);
+
+    case 3:
+      return htmlCard(`
+        <h2 class="title-font text-3xl text-indigo-300 mb-5">Kapazitätsentscheidung</h2>
+        <div class="grid lg:grid-cols-2 gap-6 items-start">
+          <div class="card p-5">
+            <h3 class="font-semibold text-slate-100 mb-3">Vergleich</h3>
+            <div class="space-y-3 text-slate-300">
+              <div class="flex justify-between gap-4"><span>Benötigte Kapazität</span><strong>6.875 Stunden</strong></div>
+              <div class="flex justify-between gap-4"><span>Verfügbare Kapazität</span><strong>5.000 Stunden</strong></div>
+              <div class="flex justify-between gap-4 border-t pt-3" style="border-color: var(--border);"><span>Fehlende Kapazität</span><strong class="text-amber-300">1.875 Stunden</strong></div>
+            </div>
+          </div>
+          <div>
+            <p class="text-slate-300 leading-7 mb-4">Kann die geplante Absatzmenge hergestellt werden?</p>
+            <div class="space-y-3" id="quiz-q_capacity">
+              ${choiceBtn('q_capacity', 0, 'Ja, die Maschine reicht aus.')}
+              ${choiceBtn('q_capacity', 1, 'Nein, die geplante Menge überschreitet die Kapazität.')}
+              ${choiceBtn('q_capacity', 2, 'Nur Produkt C kann nicht gefertigt werden.')}
+            </div>
+            <div id="feedback-q_capacity"></div>
+          </div>
+        </div>
+      `);
+
+    case 4:
+      return htmlCard(`
+        <h2 class="title-font text-3xl text-indigo-300 mb-5">b) Einstufige Deckungsbeitragsrechnung</h2>
+        <p class="text-slate-300 leading-7 mb-4">Zunächst berechnen wir die Stückdeckungsbeiträge:</p>
+        <div class="formula mb-5">Stückdeckungsbeitrag = Verkaufspreis − variable Kosten je Stück</div>
+        <div class="space-y-4">
+          ${gapRow('Produkt A:', 'db-a', 'GE je Stück')}
+          ${gapRow('Produkt B:', 'db-b', 'GE je Stück')}
+          ${gapRow('Produkt C:', 'db-c', 'GE je Stück')}
+        </div>
+        <button onclick="checkGaps('unitDb',['db-a','db-b','db-c'],['25','30','100'])" class="mt-5 rounded-xl px-5 py-2.5 font-semibold text-white" style="background: var(--primary);">Prüfen</button>
+        <div id="feedback-unitDb"></div>
+      `);
+
+    case 5:
+      return htmlCard(`
+        <h2 class="title-font text-3xl text-indigo-300 mb-5">Absolute Deckungsbeiträge der Planmengen</h2>
+        <div class="table-wrap mb-6">
+          <table class="w-full text-sm sm:text-base">
+            <thead>
+              <tr class="bg-indigo-500/10">
+                <th class="text-left p-3"> </th>
+                <th class="text-right p-3">A</th>
+                <th class="text-right p-3">B</th>
+                <th class="text-right p-3">C</th>
+                <th class="text-right p-3">Summe</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="p-3">Absatzmenge</td><td class="p-3 text-right">15.000</td><td class="p-3 text-right">7.500</td><td class="p-3 text-right">2.000</td><td class="p-3 text-right"> </td></tr>
+              <tr><td class="p-3">Stück-DB</td><td class="p-3 text-right">25</td><td class="p-3 text-right">30</td><td class="p-3 text-right">100</td><td class="p-3 text-right"> </td></tr>
+              <tr class="font-semibold bg-indigo-500/5"><td class="p-3">Absoluter DB</td><td class="p-3 text-right">375.000</td><td class="p-3 text-right">225.000</td><td class="p-3 text-right">200.000</td><td class="p-3 text-right">800.000</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="space-y-3" id="quiz-q_totalDb">
+          ${choiceBtn('q_totalDb', 0, '760.000 GE')}
+          ${choiceBtn('q_totalDb', 1, '780.000 GE')}
+          ${choiceBtn('q_totalDb', 2, '800.000 GE')}
+          ${choiceBtn('q_totalDb', 3, '920.000 GE')}
+        </div>
+        <div id="feedback-q_totalDb"></div>
+      `);
+
+    case 6:
+      return htmlCard(`
+        <h2 class="title-font text-3xl text-indigo-300 mb-5">Warum reicht der absolute Stückdeckungsbeitrag nicht aus?</h2>
+        <div class="warn-box text-slate-200 mb-5">
+          Würde man nur nach der Höhe des Stückdeckungsbeitrags entscheiden, ergäbe sich die Reihenfolge: C (100), B (30), A (25).
+        </div>
+        <p class="text-slate-300 leading-7 mb-4">Warum führt diese Regel hier nicht zu einer sinnvollen Entscheidung?</p>
+        <div class="space-y-3" id="quiz-q_badRule">
+          ${choiceBtn('q_badRule', 0, 'Weil Fixkosten in der Planung nie berücksichtigt werden dürfen.')}
+          ${choiceBtn('q_badRule', 1, 'Weil die Produkte unterschiedlich viel Maschinenzeit beanspruchen und die Maschine der Engpass ist.')}
+          ${choiceBtn('q_badRule', 2, 'Weil Produkt A gar keinen positiven Deckungsbeitrag hat.')}
+        </div>
+        <div id="feedback-q_badRule"></div>
+      `);
+
+    case 7:
+      return htmlCard(`
+        <h2 class="title-font text-3xl text-indigo-300 mb-5">Relative Deckungsbeiträge je Maschinenstunde</h2>
+        <p class="text-slate-300 leading-7 mb-4">Bei einem Engpass müssen wir den Deckungsbeitrag auf die knappe Ressource beziehen.</p>
+        <div class="formula mb-5">Relativer Deckungsbeitrag = Stückdeckungsbeitrag ÷ Maschinenstunden je Stück</div>
+        <div class="grid lg:grid-cols-2 gap-6">
+          <div class="card p-5">
+            <h3 class="font-semibold text-slate-100 mb-3">Vorbereitung</h3>
+            <div class="space-y-3 text-slate-300">
+              <div>A: 12 Minuten = 0,2 Stunden</div>
+              <div>B: 15 Minuten = 0,25 Stunden</div>
+              <div>C: 60 Minuten = 1 Stunde</div>
+            </div>
+          </div>
+          <div class="space-y-4">
+            ${gapRow('A: 25 ÷ 0,2 =', 'rel-a', 'GE je Maschinenstunde')}
+            ${gapRow('B: 30 ÷ 0,25 =', 'rel-b', 'GE je Maschinenstunde')}
+            ${gapRow('C: 100 ÷ 1 =', 'rel-c', 'GE je Maschinenstunde')}
+          </div>
+        </div>
+        <button onclick="checkGaps('relativeDb',['rel-a','rel-b','rel-c'],['125','120','100'])" class="mt-5 rounded-xl px-5 py-2.5 font-semibold text-white" style="background: var(--primary);">Prüfen</button>
+        <div id="feedback-relativeDb"></div>
+      `);
+
+    case 8:
+      return htmlCard(`
+        <h2 class="title-font text-3xl text-indigo-300 mb-5">Rangfolge für das Produktionsprogramm</h2>
+        <p class="text-slate-300 leading-7 mb-4">Welche Reihenfolge ist bei der knappen Maschinenkapazität richtig?</p>
+        <div class="space-y-3" id="quiz-q_rank">
+          ${choiceBtn('q_rank', 0, 'A → B → C')}
+          ${choiceBtn('q_rank', 1, 'C → B → A')}
+          ${choiceBtn('q_rank', 2, 'B → A → C')}
+        </div>
+        <div id="feedback-q_rank"></div>
+        <div class="hint-box mt-6 text-slate-200">
+          Maßgeblich ist hier der relative Deckungsbeitrag: A = 125 GE/h, B = 120 GE/h, C = 100 GE/h.
+        </div>
+      `);
+
+    case 9:
+      return htmlCard(`
+        <h2 class="title-font text-3xl text-indigo-300 mb-5">c) Gewinnmaximales Produktionsprogramm</h2>
+        <p class="text-slate-300 leading-7 mb-4">Die verfügbare Kapazität beträgt 5.000 Stunden. Wir belegen sie in der Reihenfolge A, dann B, dann C.</p>
+        <div class="table-wrap mb-6">
+          <table class="w-full text-sm sm:text-base">
+            <thead>
+              <tr class="bg-indigo-500/10">
+                <th class="text-left p-3">Produkt</th>
+                <th class="text-right p-3">max. Absatz</th>
+                <th class="text-right p-3">h/Stück</th>
+                <th class="text-right p-3">Kapazitätsbedarf</th>
+                <th class="text-right p-3">produzierte Menge</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="p-3">A</td><td class="p-3 text-right">15.000</td><td class="p-3 text-right">0,2</td><td class="p-3 text-right">3.000 h</td><td class="p-3 text-right font-semibold text-emerald-300">15.000</td></tr>
+              <tr><td class="p-3">B</td><td class="p-3 text-right">7.500</td><td class="p-3 text-right">0,25</td><td class="p-3 text-right">1.875 h</td><td class="p-3 text-right font-semibold text-emerald-300">7.500</td></tr>
+              <tr><td class="p-3">C</td><td class="p-3 text-right">2.000</td><td class="p-3 text-right">1</td><td class="p-3 text-right">2.000 h</td><td class="p-3 text-right font-semibold text-amber-300">125</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="space-y-3" id="quiz-q_program">
+          ${choiceBtn('q_program', 0, 'A = 15.000, B = 6.000, C = 500')}
+          ${choiceBtn('q_program', 1, 'A = 12.500, B = 7.500, C = 625')}
+          ${choiceBtn('q_program', 2, 'A = 15.000, B = 7.500, C = 125')}
+        </div>
+        <div id="feedback-q_program"></div>
+      `);
+
+    case 10:
+      return htmlCard(`
+        <h2 class="title-font text-3xl text-indigo-300 mb-5">Gesamtdeckungsbeitrag und Gewinn</h2>
+        <div class="grid lg:grid-cols-2 gap-6 mb-6">
+          <div class="card p-5">
+            <h3 class="font-semibold text-slate-100 mb-3">Deckungsbeiträge des optimalen Programms</h3>
+            <div class="space-y-3 text-slate-300">
+              <div class="flex justify-between"><span>A: 15.000 × 25</span><strong>375.000 GE</strong></div>
+              <div class="flex justify-between"><span>B: 7.500 × 30</span><strong>225.000 GE</strong></div>
+              <div class="flex justify-between"><span>C: 125 × 100</span><strong>12.500 GE</strong></div>
+              <div class="flex justify-between border-t pt-3" style="border-color: var(--border);"><span>Gesamtdeckungsbeitrag</span><strong class="text-indigo-300">612.500 GE</strong></div>
+            </div>
+          </div>
+          <div class="card p-5">
+            <h3 class="font-semibold text-slate-100 mb-3">Gewinn</h3>
+            <div class="space-y-3 text-slate-300">
+              <div class="flex justify-between"><span>Gesamtdeckungsbeitrag</span><strong>612.500 GE</strong></div>
+              <div class="flex justify-between"><span>− Fixkosten</span><strong>520.000 GE</strong></div>
+              <div class="flex justify-between border-t pt-3" style="border-color: var(--border);"><span>Betriebsergebnis</span><strong class="text-emerald-300">92.500 GE</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-4">
+          ${gapRow('Gesamtdeckungsbeitrag:', 'opt-total-db', 'GE')}
+          ${gapRow('Betriebsergebnis:', 'opt-profit', 'GE')}
+        </div>
+        <button onclick="checkGaps('profitCalc',['opt-total-db','opt-profit'],['612500','92500'])" class="mt-5 rounded-xl px-5 py-2.5 font-semibold text-white" style="background: var(--primary);">Prüfen</button>
+        <div id="feedback-profitCalc"></div>
+        <div class="mt-5 space-y-3" id="quiz-q_profit">
+          ${choiceBtn('q_profit', 0, 'Der Gewinn beträgt 72.500 GE.')}
+          ${choiceBtn('q_profit', 1, 'Der Gewinn beträgt 92.500 GE.')}
+          ${choiceBtn('q_profit', 2, 'Es entsteht trotz optimalem Programm ein Verlust.')}
+        </div>
+        <div id="feedback-q_profit"></div>
+      `);
+
+    case 11:
+      return htmlCard(`
+        <div class="text-center mb-6">
+          <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full" style="background: var(--primary-soft);">
+            <i data-lucide="lightbulb" class="w-8 h-8 text-indigo-300"></i>
+          </div>
+          <h2 class="title-font text-3xl text-indigo-300 mb-3">Abschlussfolie: Aussagekraft</h2>
+          <p class="max-w-3xl mx-auto text-slate-300 leading-7">Die einstufige Deckungsbeitragsrechnung liefert zunächst die Stück- und Gesamtdeckungsbeiträge. Für die Produktionsprogrammplanung reicht das aber nicht aus, wenn ein Engpass vorliegt.</p>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-6 mb-6 text-left">
+          <div class="card p-5">
+            <h3 class="font-semibold text-slate-100 mb-3">Wichtige Einsicht</h3>
+            <p class="text-slate-300 leading-7">Im vorliegenden Fall ist die Maschinenkapazität knapp. Deshalb muss nicht nach dem höchsten absoluten Stückdeckungsbeitrag, sondern nach dem <strong>Deckungsbeitrag je Maschinenstunde</strong> entschieden werden.</p>
+          </div>
+          <div class="card p-5">
+            <h3 class="font-semibold text-slate-100 mb-3">Konkrete Folge</h3>
+            <p class="text-slate-300 leading-7">Obwohl Produkt C mit 100 GE den höchsten Stückdeckungsbeitrag hat, wird es im optimalen Programm zuletzt berücksichtigt, weil es die meiste Maschinenzeit je Stück beansprucht.</p>
+          </div>
+        </div>
+        <p class="text-slate-300 leading-7 mb-4">Welche Aussage fasst den Fall am besten zusammen?</p>
+        <div class="space-y-3" id="quiz-q_reflection">
+          ${choiceBtn('q_reflection', 0, 'Bei Kapazitätsengpässen sollte immer nur das Produkt mit dem höchsten Verkaufspreis produziert werden.')}
+          ${choiceBtn('q_reflection', 1, 'Die absolute Höhe des Stückdeckungsbeitrags genügt immer für die Programmplanung.')}
+          ${choiceBtn('q_reflection', 2, 'Bei Engpässen ist der relative Deckungsbeitrag je Engpasseinheit die sinnvolle Entscheidungsgrundlage.')}
+        </div>
+        <div id="feedback-q_reflection"></div>
+        <div class="hint-box mt-6 text-slate-200">
+          Geschafft: Du hast Kapazitätsprüfung, Deckungsbeitragsrechnung und Produktionsprogrammplanung in einem Engpassfall bearbeitet. Dein Punktestand: <strong id="final-score">0</strong>
+        </div>
+      `);
+  }
+}
+
+function checkChoice(quizId, idx) {
+  if (answered[quizId]) return;
+  answered[quizId] = true;
+  const correct = choiceAnswers[quizId];
+  const buttons = document.querySelectorAll(`#quiz-${quizId} .choice-btn, #${quizId} .choice-btn`);
+  buttons.forEach((button, i) => {
+    button.disabled = true;
+    if (i === correct) button.classList.add('correct-choice');
+    if (i === idx && i !== correct) button.classList.add('wrong-choice');
+  });
+  const fb = document.getElementById(`feedback-${quizId}`);
+  if (idx === correct) {
+    score++;
+    fb.innerHTML = `<div class="feedback-success">✅ Richtig.</div>`;
+  } else {
+    fb.innerHTML = `<div class="feedback-error">❌ Nicht ganz. Schau auf die knappe Ressource Maschine und auf den Deckungsbeitrag je Stunde.</div>`;
+  }
+  updateScore();
+}
+
+function checkGaps(quizId, ids, answers) {
+  let allCorrect = true;
+  ids.forEach((id, i) => {
+    const input = document.getElementById(id);
+    const value = normalizeNumber(input.value);
+    const solution = normalizeNumber(answers[i]);
+    if (value === solution) {
+      input.classList.add('correct');
+      input.classList.remove('wrong');
+    } else {
+      input.classList.add('wrong');
+      input.classList.remove('correct');
+      allCorrect = false;
+    }
+  });
+
+  const fb = document.getElementById(`feedback-${quizId}`);
+  if (allCorrect) {
+    if (!answered[quizId]) {
+      score++;
+      answered[quizId] = true;
+    }
+    ids.forEach(id => document.getElementById(id).disabled = true);
+    fb.innerHTML = `<div class="feedback-success">✅ Alles richtig.</div>`;
+    updateScore();
+  } else {
+    fb.innerHTML = `<div class="feedback-error">❌ Noch nicht ganz. Die rot markierten Felder kannst du korrigieren und erneut prüfen.</div>`;
+    ids.forEach(id => {
+      const input = document.getElementById(id);
+      input.disabled = input.classList.contains('correct');
+    });
+  }
+}
+
+function updateScore() {
+  document.getElementById('score-display').textContent = `${score} Punkte`;
+  const finalScore = document.getElementById('final-score');
+  if (finalScore) finalScore.textContent = score;
+}
+
+function navigate(dir) {
+  if (currentSlide === slides - 1 && dir === 1) {
+    currentSlide = 0;
+    renderSlide(currentSlide);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const next = currentSlide + dir;
+  if (next < 0 || next >= slides) return;
+  currentSlide = next;
+  renderSlide(currentSlide);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+renderSlide(currentSlide);
+</script>
+</body>
+</html>
